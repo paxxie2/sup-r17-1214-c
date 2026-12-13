@@ -2,7 +2,11 @@ export const add = (a, b) => a + b;
 
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-const isLeapYear = (year) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+export const isLeapYear = (year) => {
+  if (!Number.isInteger(year)) return false;
+  if (year < 1000 || year > 9999) return false;
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+};
 
 export const daysInMonth = (year, month) => {
   if (!Number.isInteger(year) || !Number.isInteger(month)) return 0;
