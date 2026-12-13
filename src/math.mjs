@@ -8,6 +8,12 @@ export const isLeapYear = (year) => {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 };
 
+export const daysInYear = (year) => {
+  if (!Number.isInteger(year)) return 0;
+  if (year < 1000 || year > 9999) return 0;
+  return isLeapYear(year) ? 366 : 365;
+};
+
 export const daysInMonth = (year, month) => {
   if (!Number.isInteger(year) || !Number.isInteger(month)) return 0;
   if (year < 1000 || year > 9999 || month < 1 || month > 12) return 0;
