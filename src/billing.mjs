@@ -1,6 +1,8 @@
 const RATE_SCALE = 10000n;
 const HALF_SCALE = 5000n;
 const MAX_BASIS_POINTS = 10000;
+const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
+const MIN_SAFE_BIG = -MAX_SAFE_BIG;
 
 /**
  * Invoice arithmetic: exact tax rounding for signed cent adjustments.
@@ -42,4 +44,36 @@ export function taxCents(cents, basisPoints) {
 
   const signed = negative ? -quotient : quotient;
   return Number(signed);
+}
+
+/**
+ * Invoice total: the adjustment plus its tax.
+ *
+ * Validation is delegated to taxCents, so invalid cents or rates (including
+ * anything that is not a safe integer) return null. The total is formed with
+ * BigInt only, so the sum itself never passes through floating point rounding.
+ *
+ * The business boundary is inclusive: an exact total equal to
+ * Number.MAX_SAFE_INTEGER or to its negation is returned as a number, while an
+ * exact total strictly beyond either bound returns null because it cannot be
+ * represented exactly. A zero total (including -0 cents input) is normalized
+ * to positive zero.
+ */
+export function invoiceCents(cents, basisPoints) {
+  const tax = taxCents(cents, basisPoints);
+  if (tax === null) {
+    return null;
+  }
+
+  const total = BigInt(cents) + BigInt(tax);
+
+  if (total > MAX_SAFE_BIG || total < MIN_SAFE_BIG) {
+    return null;
+  }
+
+  if (total === 0n) {
+    return 0;
+  }
+
+  return Number(total);
 }
