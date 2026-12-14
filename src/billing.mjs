@@ -99,3 +99,25 @@ export function invoiceLines(lines, basisPoints) {
 
   return total === 0n ? 0 : Number(total);
 }
+
+/**
+ * Line count and invoice total for a nonempty array of signed cent amounts.
+ *
+ * Delegates to `invoiceLines` exactly once and reuses that single result: when
+ * it is null (invalid array, invalid line or rate, or any unsafe partial
+ * total) this returns null, so `lines.length` is only read for input that
+ * `invoiceLines` already accepted as a nonempty array. No additional
+ * validation and no re-rounding is performed.
+ *
+ * @param {number[]} lines Nonempty array of signed amounts in cents.
+ * @param {number} basisPoints Rate in 0..10000 (safe integer).
+ * @returns {{count: number, total: number}|null} Summary with the number of
+ *   lines and the exact summed invoice total, or null when the lines or rate
+ *   are invalid or any partial total is unsafe.
+ */
+export function invoiceSummary(lines, basisPoints) {
+  const total = invoiceLines(lines, basisPoints);
+  if (total === null) return null;
+
+  return { count: lines.length, total };
+}
