@@ -8,6 +8,7 @@
 const SCALE = 10000n;
 const TWO = 2n;
 const MAX_BASIS_POINTS = 10000;
+const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
 /**
  * Compute the tax for a signed amount of cents at a rate given in basis points.
@@ -44,4 +45,32 @@ export function taxCents(cents, basisPoints) {
 
   const result = Number(rounded);
   return negative ? -result : result;
+}
+
+/**
+ * Compute an invoice total: the signed amount of cents plus its tax.
+ *
+ * The total is formed with exact integer arithmetic and is only returned when
+ * it fits the inclusive safe-integer range; otherwise null is returned. A zero
+ * total is always returned as positive zero.
+ *
+ * @param {number} cents Signed amount in cents; must be a safe integer.
+ * @param {number} basisPoints Rate in basis points, 0..10000 inclusive.
+ * @returns {number|null} The invoice total in cents, or null for invalid input
+ *   or an unsafe total.
+ */
+export function invoiceCents(cents, basisPoints) {
+  const tax = taxCents(cents, basisPoints);
+  if (tax === null) return null;
+
+  // Exact integer sum; never relies on floating point addition.
+  const total = BigInt(cents) + BigInt(tax);
+
+  // The business boundary is inclusive: the safe bounds themselves are valid.
+  if (total > MAX_SAFE || total < -MAX_SAFE) return null;
+
+  // Normalize every zero total (including a -0 input) to positive zero.
+  if (total === 0n) return 0;
+
+  return Number(total);
 }
