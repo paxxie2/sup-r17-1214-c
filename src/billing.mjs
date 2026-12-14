@@ -60,3 +60,42 @@ export function invoiceCents(cents, basisPoints) {
 
   return total === 0n ? 0 : Number(total);
 }
+
+/**
+ * Invoice total for a nonempty array of signed cent amounts.
+ *
+ * Every line is rounded on its own with `invoiceCents`, so each line keeps its
+ * principal and its own tie-to-even tax. The rounded line totals are then
+ * accumulated in order as exact BigInt integers. The running total is checked
+ * against the inclusive bounds +/-Number.MAX_SAFE_INTEGER after every line, so
+ * an intermediate overflow returns null even when later lines would bring the
+ * final sum back into range. A null line total (invalid line, invalid rate or
+ * unsafe per-line total) short-circuits the whole call to null.
+ *
+ * @param {number[]} lines Nonempty array of signed amounts in cents.
+ * @param {number} basisPoints Rate in 0..10000 (safe integer).
+ * @returns {number|null} Exact summed invoice total in cents, or null for an
+ *   invalid array, an invalid line or rate, or any unsafe partial total.
+ */
+export function invoiceLines(lines, basisPoints) {
+  if (!Array.isArray(lines) || lines.length === 0) return null;
+  if (!Number.isSafeInteger(basisPoints)) return null;
+  if (basisPoints < 0 || basisPoints > 10000) return null;
+
+  let total = 0n;
+
+  for (const line of lines) {
+    // Validate every line before any BigInt conversion happens downstream.
+    if (!Number.isSafeInteger(line)) return null;
+
+    const lineTotal = invoiceCents(line, basisPoints);
+    if (lineTotal === null) return null;
+
+    total += BigInt(lineTotal);
+
+    // Inclusive business boundary, evaluated on the exact running sum.
+    if (total > MAX_SAFE || total < -MAX_SAFE) return null;
+  }
+
+  return total === 0n ? 0 : Number(total);
+}
