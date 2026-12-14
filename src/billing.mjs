@@ -1,4 +1,5 @@
 const SCALE = 10000n;
+const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
 /**
  * Exact tax rounding for signed invoice adjustments.
@@ -33,4 +34,29 @@ export function taxCents(cents, basisPoints) {
 
   const rounded = Number(quotient);
   return cents < 0 ? -rounded : rounded;
+}
+
+/**
+ * Invoice total in cents: the signed principal plus its rounded tax.
+ *
+ * Input is validated with Number.isSafeInteger before any BigInt conversion.
+ * The total is computed exactly in BigInt and is only converted back to a
+ * number when it lies inside the inclusive bounds +/-Number.MAX_SAFE_INTEGER;
+ * any total beyond those bounds returns null. Every zero total is positive
+ * zero, so a negative zero principal still yields +0.
+ *
+ * @param {number} cents Signed amount in cents (safe integer).
+ * @param {number} basisPoints Rate in 0..10000 (safe integer).
+ * @returns {number|null} Exact invoice total in cents, or null for invalid
+ *   input or a total outside the safe integer range.
+ */
+export function invoiceCents(cents, basisPoints) {
+  const tax = taxCents(cents, basisPoints);
+  if (tax === null) return null;
+
+  // Exact integer sum; the safe-range check happens on the exact total.
+  const total = BigInt(cents) + BigInt(tax);
+  if (total > MAX_SAFE || total < -MAX_SAFE) return null;
+
+  return total === 0n ? 0 : Number(total);
 }
