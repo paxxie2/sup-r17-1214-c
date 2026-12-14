@@ -1,3 +1,3 @@
 export const add = (a, b) => a + b;
 
-export { taxCents } from './billing.mjs';
+export { taxCents, invoiceCents } from './billing.mjs';

@@ -1,5 +1,6 @@
 const RATE_SCALE = 10000n;
 const MAX_BASIS_POINTS = 10000;
+const MAX_SAFE_CENTS = BigInt(Number.MAX_SAFE_INTEGER);
 
 export const taxCents = (cents, basisPoints) => {
   if (!Number.isSafeInteger(cents) || !Number.isSafeInteger(basisPoints)) {
@@ -33,4 +34,26 @@ export const taxCents = (cents, basisPoints) => {
 
   const value = Number(rounded);
   return negative ? -value : value;
+};
+
+export const invoiceCents = (cents, basisPoints) => {
+  // Reuse the shared validation and exact rounding; null propagates.
+  const tax = taxCents(cents, basisPoints);
+  if (tax === null) {
+    return null;
+  }
+
+  // Exact sum: BigInt(-0) is 0n, so a negative-zero input cannot leak.
+  const total = BigInt(cents) + BigInt(tax);
+
+  // Inclusive business boundary: exactly +/-Number.MAX_SAFE_INTEGER is allowed.
+  if (total > MAX_SAFE_CENTS || total < -MAX_SAFE_CENTS) {
+    return null;
+  }
+
+  if (total === 0n) {
+    return 0;
+  }
+
+  return Number(total);
 };
